@@ -232,22 +232,19 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
         }
         return false;
     case KC_COMM:
-        if(record->event.pressed)
-        {
-            if((mods & MOD_MASK_SHIFT) && layer_state_is(ALPHA_LAYER))
-            {
+        if (record->event.pressed) {
+            if ((mods & MOD_MASK_SHIFT) && layer_state_is(ALPHA_LAYER)) {
+                // Intercept Shift + Comma on ALPHA_LAYER → send Quote + Space
                 del_oneshot_mods(MOD_MASK_SHIFT);
                 unregister_mods(MOD_MASK_SHIFT);
                 tap_code16(KC_QUOT);
                 tap_code16(KC_SPC);
-                register_mods(hold_mods);  // Restore mods.
+                register_mods(hold_mods); // Restore held mods
+                return false;
             }
-            else
-            {
-                tap_code16(KC_COMM);
-            }
+            // let normal KC_COMM fall through to allow for key repeat
         }
-        return false;
+        return true;
     // case NAV_SYMBOL_LAYER:
     //     if(record->event.pressed)
     //     {
@@ -300,22 +297,25 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
         }
         return false;
     case DOT_ARROW:
-        if(record->event.pressed)
-        {
-            if(mods & MOD_MASK_SHIFT)
-            {  // Is shift held?
-                // Temporarily delete shift.
+        if (record->event.pressed) {
+            if (mods & MOD_MASK_SHIFT) {
+                // Shift is held → send "->"
                 del_oneshot_mods(MOD_MASK_SHIFT);
                 unregister_mods(MOD_MASK_SHIFT);
                 SEND_STRING("->");
-                register_mods(hold_mods);  // Restore mods.
+                register_mods(hold_mods);
+                return false;  // Custom behavior, no repeat needed
+            } else {
+                // Regular press → manually register the '.' key (KC_DOT)
+                register_code(KC_DOT);
+                return false;
             }
-            else
-            {
-                SEND_STRING(".");
-            }
+        } else {
+            // Key released → unregister '.'
+            unregister_code(KC_DOT);
+            return false;
         }
-        return false;
+
     case VIM_F:
         if(record->event.pressed)
         {
