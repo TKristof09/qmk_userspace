@@ -24,3 +24,5 @@
 
 #define COMBO_TERM 30
 #define COMBO_TERM_PER_COMBO
+
+#undef ONESHOT_TIMEOUT
