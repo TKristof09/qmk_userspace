@@ -6,32 +6,22 @@
 
 enum Layers
 {
-    ALPHA_LAYER,
-    SYM_LAYER,
-    NUM_LAYER,
-    NAV_LAYER,
-    WIN_NAV_LAYER,
-    FN_LAYER,
-    MEDIA_LAYER,
-    GAMING_LAYER,
-    ACCENT_LAYER,
-    QMK_LAYER
+    _ALPHA,
+    _SYM,
+    _NUM,
+    _NAV,
+    _WIN,
+    _FN,
+    _MEDIA,
+    _GAMING,
+    _ACCENT,
+    _QMK
 };
 
 
 enum CustomKeycodes
 {
     DOT_ARROW = SAFE_RANGE,
-    VIM_F,
-    VIM_FF,
-    VIM_T,
-    VIM_TT,
-    COPY,
-    CUT,
-    PASTE,
-    UNDO,
-    REDO,
-    FIND,
     ESC_ALPHA_LAYER,
     RUN,
     ALTTAB,
@@ -44,6 +34,10 @@ enum CustomKeycodes
     WIN_6,
     WIN_7,
     WIN_8,
+    WIN_9,
+    WIN_10,
+    WIN_11,
+    WIN_12,
     WIN_FULL,
     WIN_MIN,
     WIN_LEFT,
@@ -59,22 +53,14 @@ enum CustomKeycodes
 };
 
 #define SYM_WIN_LAYER LT(0, KC_1)
-#define NAV_HOLD      LT(NAV_LAYER, KC_SPC)
+#define NAV_HOLD      LT(_NAV, KC_SPC)
 
 //////////////////////////////// KEY OVERRIDES ////////////////////////////////
-const key_override_t space_ko         = ko_make_basic(MOD_MASK_SHIFT, NAV_HOLD, KC_TAB);
-const key_override_t vimf_ko          = ko_make_basic(MOD_MASK_SHIFT, VIM_F, VIM_FF);
-const key_override_t vimt_ko          = ko_make_basic(MOD_MASK_SHIFT, VIM_T, VIM_TT);
-const key_override_t vim_undo_redo_ko = ko_make_with_layers(MOD_MASK_SHIFT, KC_U, LCTL(KC_R), 1 << NAV_LAYER);
-const key_override_t vim_ctrlV_ko     = ko_make_with_layers(MOD_MASK_ALT, KC_V, LCTL(KC_V), 1 << NAV_LAYER);
+const key_override_t space_ko = ko_make_basic(MOD_MASK_SHIFT, NAV_HOLD, KC_TAB);
 
 // This globally defines all key overrides to be used
 const key_override_t* key_overrides[] = {
     &space_ko,
-    &vimf_ko,
-    &vimt_ko,
-    &vim_ctrlV_ko,
-    &vim_undo_redo_ko,
 };
 
 //////////////////////////////// COMBOS ///////////////////////////////////////
@@ -113,13 +99,26 @@ uint16_t get_combo_term(uint16_t combo_index, combo_t* combo)
 }
 #endif
 
+uint8_t combo_ref_from_layer(uint8_t layer)
+{
+    switch(layer)
+    {
+    case _GAMING:
+        return _GAMING;
+    default:
+        return _ALPHA;
+    }
+    return layer;
+}
+
+
 bool combo_should_trigger(uint16_t combo_index, combo_t* combo, uint16_t keycode, keyrecord_t* record)
 {
     switch(combo_index)
     {
     case C_ae:
         // Only trigger ae combo on the accent layer.
-        if(!layer_state_is(ACCENT_LAYER))
+        if(!layer_state_is(_ACCENT))
         {
             return false;
         }
@@ -220,7 +219,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
     case KC_CIRC:
         if(record->event.pressed)
         {
-            if(!layer_state_is(ACCENT_LAYER))
+            if(!layer_state_is(_ACCENT))
             {
                 tap_code16(keycode);
                 tap_code16(KC_SPC);
@@ -232,14 +231,16 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
         }
         return false;
     case KC_COMM:
-        if (record->event.pressed) {
-            if ((mods & MOD_MASK_SHIFT) && layer_state_is(ALPHA_LAYER)) {
-                // Intercept Shift + Comma on ALPHA_LAYER → send Quote + Space
+        if(record->event.pressed)
+        {
+            if((mods & MOD_MASK_SHIFT) && layer_state_is(_ALPHA))
+            {
+                // Intercept Shift + Comma on _ALPHA → send Quote + Space
                 del_oneshot_mods(MOD_MASK_SHIFT);
                 unregister_mods(MOD_MASK_SHIFT);
                 tap_code16(KC_QUOT);
                 tap_code16(KC_SPC);
-                register_mods(hold_mods); // Restore held mods
+                register_mods(hold_mods);  // Restore held mods
                 return false;
             }
             // let normal KC_COMM fall through to allow for key repeat
@@ -250,14 +251,14 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
     //     {
     //         if(mods & MOD_MASK_SHIFT)
     //         {
-    //             layer_move(NAV_LAYER);
+    //             layer_move(_NAV);
     //             // remove shift otherwise it will affect the vim shortcuts
     //             unregister_mods(MOD_MASK_SHIFT);
     //             del_oneshot_mods(MOD_MASK_SHIFT);
     //         }
     //         else
     //         {
-    //             layer_move(SYM_LAYER);
+    //             layer_move(_SYM);
     //         }
     //     }
     //     return false;
@@ -267,7 +268,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
             if(record->event.pressed)
             {
                 // tap press
-                layer_move(SYM_LAYER);
+                layer_move(_SYM);
             }
             else
             {
@@ -280,112 +281,52 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
             if(record->event.pressed)
             {
                 // hold press
-                layer_move(WIN_NAV_LAYER);
+                layer_move(_WIN);
             }
             else
             {
                 // hold release
-                layer_move(ALPHA_LAYER);
+                layer_move(_ALPHA);
             }
         }
         return false;
     case ESC_ALPHA_LAYER:
         if(record->event.pressed)
         {
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
             tap_code16(KC_ESC);
         }
         return false;
     case DOT_ARROW:
-        if (record->event.pressed) {
-            if (mods & MOD_MASK_SHIFT) {
+        if(record->event.pressed)
+        {
+            if(mods & MOD_MASK_SHIFT)
+            {
                 // Shift is held → send "->"
                 del_oneshot_mods(MOD_MASK_SHIFT);
                 unregister_mods(MOD_MASK_SHIFT);
                 SEND_STRING("->");
                 register_mods(hold_mods);
                 return false;  // Custom behavior, no repeat needed
-            } else {
+            }
+            else
+            {
                 // Regular press → manually register the '.' key (KC_DOT)
                 register_code(KC_DOT);
                 return false;
             }
-        } else {
+        }
+        else
+        {
             // Key released → unregister '.'
             unregister_code(KC_DOT);
             return false;
         }
-
-    case VIM_F:
-        if(record->event.pressed)
-        {
-            SEND_STRING("f");
-            layer_move(ALPHA_LAYER);
-        }
-        return false;
-    case VIM_FF:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LSFT("f"));
-            layer_move(ALPHA_LAYER);
-        }
-        return false;
-    case VIM_T:
-        if(record->event.pressed)
-        {
-            SEND_STRING("t");
-            layer_move(ALPHA_LAYER);
-        }
-        return false;
-    case VIM_TT:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LSFT("t"));
-            layer_move(ALPHA_LAYER);
-        }
-        return false;
-    case COPY:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("c"));
-        }
-        return false;
-    case CUT:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("x"));
-        }
-        return false;
-    case PASTE:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("v"));
-        }
-        return false;
-    case UNDO:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("z"));
-        }
-        return false;
-    case REDO:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("y"));
-        }
-        return false;
-    case FIND:
-        if(record->event.pressed)
-        {
-            SEND_STRING(SS_LCTL("f"));
-            layer_move(ALPHA_LAYER);
-        }
-        return false;
     case RUN:
         if(record->event.pressed)
         {
             SEND_STRING(SS_LCTL(SS_LSFT(SS_LGUI(SS_LALT(" ")))));
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     case ALTTAB:
@@ -408,49 +349,73 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
     case WIN_1:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("1"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F1)));
         }
         return false;
     case WIN_2:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("2"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F2)));
         }
         return false;
     case WIN_3:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("3"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F3)));
         }
         return false;
     case WIN_4:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("4"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F4)));
         }
         return false;
     case WIN_5:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("5"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F5)));
         }
         return false;
     case WIN_6:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("6"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F6)));
         }
         return false;
     case WIN_7:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("7"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F7)));
         }
         return false;
     case WIN_8:
         if(record->event.pressed)
         {
-            SEND_STRING(SS_LGUI("8"));
+            SEND_STRING(SS_LGUI(SS_TAP(X_F8)));
+        }
+        return false;
+    case WIN_9:
+        if(record->event.pressed)
+        {
+            SEND_STRING(SS_LGUI(SS_TAP(X_F9)));
+        }
+        return false;
+    case WIN_10:
+        if(record->event.pressed)
+        {
+            SEND_STRING(SS_LGUI(SS_TAP(X_F10)));
+        }
+        return false;
+    case WIN_11:
+        if(record->event.pressed)
+        {
+            SEND_STRING(SS_LGUI(SS_TAP(X_F11)));
+        }
+        return false;
+    case WIN_12:
+        if(record->event.pressed)
+        {
+            SEND_STRING(SS_LGUI(SS_TAP(X_F12)));
         }
         return false;
     case WIN_FULL:
@@ -494,35 +459,35 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
         if(record->event.pressed)
         {
             tap_code(KC_E);
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     case ACC_A:
         if(record->event.pressed)
         {
             tap_code(KC_A);
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     case ACC_O:
         if(record->event.pressed)
         {
             tap_code(KC_O);
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     case ACC_U:
         if(record->event.pressed)
         {
             tap_code(KC_U);
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     case ACC_I:
         if(record->event.pressed)
         {
             tap_code(KC_I);
-            layer_move(ALPHA_LAYER);
+            layer_move(_ALPHA);
         }
         return false;
     default:
@@ -545,75 +510,75 @@ void matrix_scan_user(void)
 }
 // clang-format off
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-	[ALPHA_LAYER] = LAYOUT_split_3x5_2(
+	[_ALPHA] = LAYOUT_split_3x5_2(
             KC_Q,         KC_L,         KC_D,         KC_W,             KC_Z,                           KC_SCLN,        KC_F,          KC_O,          KC_U,          KC_J,
-            MEH_T(KC_N),  LGUI_T(KC_R), LALT_T(KC_T), LCTL_T(KC_S),     LT(NUM_LAYER, KC_G),            KC_Y,    RCTL_T(KC_H),  LALT_T(KC_A),  RGUI_T(KC_E),   MEH_T(KC_I),
+            MEH_T(KC_N),  LGUI_T(KC_R), LALT_T(KC_T), LCTL_T(KC_S),     LT(_NUM, KC_G),                 KC_Y,    RCTL_T(KC_H),  LALT_T(KC_A),  RGUI_T(KC_E),   MEH_T(KC_I),
             KC_B,         KC_X,         KC_M,         KC_C,             KC_V,                           KC_K,           KC_P,     DOT_ARROW,       KC_COMM,        KC_MINS,
 
                                                          OSM(MOD_LSFT), KC_BSPC,                        NAV_HOLD,  SYM_WIN_LAYER),
 
 
-	[SYM_LAYER] = LAYOUT_split_3x5_2(
+	[_SYM] = LAYOUT_split_3x5_2(
             KC_CIRC, KC_TILD, KC_HASH, KC_COLN, KC_GRV,      KC_SCLN, KC_PERC, KC_SLSH, KC_BSLS, KC_NO,
             KC_AMPR, KC_ASTR, KC_LBRC, KC_LPRN, KC_LCBR,     KC_RCBR, KC_RPRN, KC_RBRC, KC_DQUO, KC_PLUS,
-            KC_DLR,  KC_LT,   KC_GT,   KC_EXLM, KC_PIPE,     KC_AT,   KC_QUES, KC_EQL,  KC_QUOT, TO(FN_LAYER),
+            KC_DLR,  KC_LT,   KC_GT,   KC_EXLM, KC_PIPE,     KC_AT,   KC_QUES, KC_EQL,  KC_QUOT, TO(_FN),
 
-                            TO(ALPHA_LAYER), KC_BSPC,        NAV_HOLD,   TO(ACCENT_LAYER)),
+                            TO(_ALPHA), KC_BSPC,        NAV_HOLD,   TO(_ACCENT)),
 
-    [NUM_LAYER] = LAYOUT_split_3x5_2(
+    [_NUM] = LAYOUT_split_3x5_2(
             KC_NO,   KC_NO,   KC_NO,   KC_NO,   KC_NO,      KC_PPLS,   KC_7, KC_8, KC_9, KC_NO,
             KC_DOT,  KC_PSLS, KC_PAST, KC_PMNS, KC_PPLS,    KC_0,      KC_4, KC_5, KC_6, KC_EQL,
             KC_NO,   KC_NO,   KC_COMM, KC_COMM, KC_NO,      KC_PMNS,   KC_1, KC_2, KC_3, KC_NO,
 
-                               TO(ALPHA_LAYER), KC_BSPC,    NAV_HOLD, TO(SYM_LAYER)),
+                               TO(_ALPHA), KC_BSPC,    NAV_HOLD, TO(_SYM)),
 
-    [NAV_LAYER] = LAYOUT_split_3x5_2(
-            KC_NO,      KC_Y,        KC_P,  KC_LSFT,  KC_LCBR,      LCTL(KC_U),    KC_P2,   KC_P3,   KC_P4, KC_NO,
-            KC_W,       KC_B,        KC_E,  KC_LCTL,  KC_RCBR,      LCTL(KC_D),    KC_LEFT, KC_DOWN, KC_UP, KC_RGHT,
-            LSFT(KC_V), LCTL(KC_V),  KC_V,  KC_CIRC,  KC_DLR,       KC_NO,         KC_COMM, KC_SCLN, KC_NO, KC_ESC,
+    [_NAV] = LAYOUT_split_3x5_2(
+            KC_NO,      KC_NO,       KC_NO,  KC_LSFT,  KC_LCBR,      LCTL(KC_U),       KC_2,    KC_3,  KC_4, KC_NO,
+            KC_NO,      KC_NO,       KC_NO,  KC_LCTL,  KC_RCBR,      LCTL(KC_D),    KC_LEFT, KC_DOWN, KC_UP, KC_RGHT,
+            LSFT(KC_V), LCTL(KC_V),  KC_V,   KC_CIRC,  KC_DLR,       KC_NO,         KC_COMM, KC_SCLN, KC_NO, KC_ESC,
 
-                                    TO(ALPHA_LAYER),  KC_LALT,      KC_NO, KC_NO),
+                                    TO(_ALPHA),  KC_LALT,      KC_NO, KC_NO),
 
-    [WIN_NAV_LAYER] = LAYOUT_split_3x5_2(
-            KC_NO, WIN_MIN,  WIN_FULL,  KC_NO,  KC_NO,      KC_NO,   KC_NO, KC_NO, KC_NO, KC_NO,
-            WIN_1, WIN_2,    WIN_3,     WIN_4,  WIN_SCL,    WIN_SCR, WIN_5, WIN_6, WIN_7, WIN_8,
-            KC_NO, WIN_LEFT, WIN_RIGHT, ALTTAB, KC_NO,      KC_NO,   KC_NO, KC_NO, KC_NO, KC_NO,
+    [_WIN] = LAYOUT_split_3x5_2(
+            KC_NO, WIN_MIN,  WIN_FULL,  KC_NO,    WIN_SCL,    WIN_SCR, KC_NO, KC_NO, KC_NO, KC_NO,
+            WIN_1, WIN_2,    WIN_3,     WIN_4,    WIN_5,      WIN_6,   WIN_7, WIN_8, WIN_9, WIN_10,
+            KC_NO, WIN_12,   WIN_LEFT, WIN_RIGHT, ALTTAB,     KC_NO,   KC_NO, KC_NO, KC_NO, KC_NO,
 
                             LCTL(KC_LSFT), RUN,      KC_NO, KC_NO),
 
-    [FN_LAYER] = LAYOUT_split_3x5_2(
-            TO(QMK_LAYER),   KC_NO,  KC_NO,   KC_NO,   KC_NO,      KC_NO, KC_F7, KC_F8, KC_F9, KC_F12,
-            UNDO,            CUT,    COPY,    PASTE,   FIND,       KC_NO, KC_F4, KC_F5, KC_F6, KC_F11,
+    [_FN] = LAYOUT_split_3x5_2(
+            TO(_QMK),   KC_NO,  KC_NO,   KC_NO,   KC_NO,           KC_NO, KC_F7, KC_F8, KC_F9, KC_F12,
+            KC_NO,           KC_NO,  KC_NO,   KC_NO,   KC_NO,      KC_NO, KC_F4, KC_F5, KC_F6, KC_F11,
             KC_NO,           KC_NO,  KC_NO,   KC_NO,   KC_NO,      KC_NO, KC_F1, KC_F2, KC_F3, KC_F10,
 
-                                    TO(ALPHA_LAYER),   RUN,        TO(GAMING_LAYER), TO(MEDIA_LAYER)),
+                                    TO(_ALPHA),   RUN,        TO(_GAMING), TO(_MEDIA)),
 
-    [MEDIA_LAYER] = LAYOUT_split_3x5_2(
+    [_MEDIA] = LAYOUT_split_3x5_2(
             KC_NO,   KC_NO,   KC_VOLU, KC_NO,   KC_NO,      KC_NO, KC_NO,   KC_MS_BTN3, KC_NO,   KC_NO,
             KC_MUTE, KC_MPRV, KC_MPLY, KC_MNXT, KC_NO,      KC_NO, KC_MS_L, KC_MS_D,    KC_MS_U, KC_MS_R,
             KC_NO,   KC_NO,   KC_VOLD, KC_NO,   KC_NO,      KC_NO, KC_WH_L, KC_WH_D,    KC_WH_U, KC_WH_R,
 
-                          TO(ALPHA_LAYER), KC_MS_BTN1,      KC_MS_BTN2, KC_NO),
+                          TO(_ALPHA), KC_MS_BTN1,      KC_MS_BTN2, KC_NO),
 
-    [GAMING_LAYER] = LAYOUT_split_3x5_2(
-            KC_Q, KC_L, KC_D, KC_W, KC_Z,      TO(ALPHA_LAYER),  KC_F, KC_O, KC_U, KC_J,
+    [_GAMING] = LAYOUT_split_3x5_2(
+            KC_Q, KC_L, KC_D, KC_W, KC_Z,      TO(_ALPHA),  KC_F, KC_O, KC_U, KC_J,
             KC_N, KC_R, KC_T, KC_S, KC_G,      KC_Y,     KC_H, KC_A, KC_E, KC_I,
             KC_B, KC_X, KC_M, KC_C, KC_V,      KC_K,     KC_P, ALTTAB, KC_SLSH, KC_ESC,
-                         KC_COMM, KC_BSPC,     KC_SPC,  LT(NUM_LAYER, KC_ENTER)),
+                         KC_BSPC, KC_COMM,     KC_SPC,  LT(_NUM, KC_ENTER)),
 
-    [ACCENT_LAYER] = LAYOUT_split_3x5_2(
+    [_ACCENT] = LAYOUT_split_3x5_2(
             KC_NO,   KC_NO,   KC_NO,   KC_NO,   KC_NO,      KC_NO, KC_NO, ACC_O,  ACC_U,  KC_NO,
             KC_DQUO, KC_CIRC, KC_QUOT, KC_GRV,  KC_NO,      KC_NO, KC_NO, ACC_A,  ACC_E,  ACC_I,
             US_SS,   KC_NO,   KC_NO,   US_CCED, KC_NO,      KC_NO, KC_NO, KC_NO,  KC_NO,  KC_NO,
 
-                             TO(ALPHA_LAYER), KC_BSPC,      KC_SPC, OSM(MOD_LSFT)),
+                             TO(_ALPHA), KC_BSPC,      KC_SPC, OSM(MOD_LSFT)),
 
-    [QMK_LAYER] = LAYOUT_split_3x5_2(
+    [_QMK] = LAYOUT_split_3x5_2(
             QK_BOOT, KC_NO, KC_NO, KC_NO, KC_NO,      KC_NO, KC_NO, KC_NO, KC_NO, QK_RBT,
             KC_NO,   KC_NO, KC_NO, KC_NO, UG_TOGG,      KC_NO, KC_NO, KC_NO, KC_NO, KC_NO,
             EE_CLR,  KC_NO, KC_NO, KC_NO, KC_NO,      KC_NO, KC_NO, KC_NO, KC_NO, KC_NO,
 
-                         TO(ALPHA_LAYER), KC_NO,      KC_NO, KC_NO)
+                         TO(_ALPHA), KC_NO,      KC_NO, KC_NO)
 
 };
 // clang-format on
@@ -677,35 +642,35 @@ void housekeeping_task_user(void)
 {
     switch(get_highest_layer(layer_state | default_layer_state))
     {
-    case ALPHA_LAYER:
+    case _ALPHA:
         // Default layer
         rgblight_setrgb_at(RGB_BLACK, 0);
         break;
-    case SYM_LAYER:
+    case _SYM:
         rgblight_setrgb_at(RGB_RED, 0);
         break;
-    case NUM_LAYER:
+    case _NUM:
         rgblight_setrgb_at(RGB_GREEN, 0);
         break;
-    case NAV_LAYER:
+    case _NAV:
         rgblight_setrgb_at(RGB_BLUE, 0);
         break;
-    case WIN_NAV_LAYER:
+    case _WIN:
         rgblight_setrgb_at(RGB_PURPLE, 0);
         break;
-    case FN_LAYER:
+    case _FN:
         rgblight_setrgb_at(RGB_YELLOW, 0);
         break;
-    case MEDIA_LAYER:
+    case _MEDIA:
         rgblight_setrgb_at(RGB_PINK, 0);
         break;
-    case GAMING_LAYER:
+    case _GAMING:
         rgblight_setrgb_at(RGB_TEAL, 0);
         break;
-    case ACCENT_LAYER:
+    case _ACCENT:
         rgblight_setrgb_at(RGB_ORANGE, 0);
         break;
-    case QMK_LAYER:
+    case _QMK:
         rgblight_setrgb_at(RGB_WHITE, 0);
         break;
     }

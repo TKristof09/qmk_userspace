@@ -1,0 +1,6 @@
+COMB(enter, KC_ENTER, OSM(MOD_LSFT), NAV_HOLD)
+COMB(esc, KC_ESC, KC_BSPC, OSM(MOD_LSFT))
+COMB(esc_layer, ESC_ALPHA, KC_BSPC, TO(_ALPHA))
+COMB(num_layer, TO(_NUM), NAV_HOLD, SYM_WIN_LAYER)
+COMB(ae, US_AE, KC_A, KC_E)
+COMB(test_combo, KC_C, KC_A, KC_B)
