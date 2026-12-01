@@ -50,12 +50,9 @@ enum CustomKeycodes
     ACC_I,
     ACC_O,
     ACC_U,
-
-    // Either locks symbol layer's oneshot or goes back to alpha if already locked
-    SYM_LOCK,
 };
 
-#define SYM_WIN_LAYER LT(0, KC_NO)
+#define SYM_WIN_LAYER LT(0, KC_1)
 #define NAV_HOLD      LT(_NAV, KC_SPC)
 
 //////////////////////////////// KEY OVERRIDES ////////////////////////////////
@@ -268,40 +265,27 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
     case SYM_WIN_LAYER:
         if(record->tap.count > 0)  // tap
         {
-            // Tap: do nothing here. The default action is a KC_NO no-op, and the
-            // one-shot symbol layer is armed in post_process_record_user, which
-            // runs *after* this key's own action handling. That ordering avoids
-            // QMK's oneshot "other key" logic (action.c) clearing the layer for
-            // the SYM key itself, and works whether the next key comes right
-            // away (quick tap) or later (slow tap).
-            return true;
-        }
-        // hold: emulate a momentary layer hold key, like MO
-        if(record->event.pressed)
-        {
-            layer_move(_WIN);
-        }
-        else
-        {
-            layer_move(_ALPHA);
-        }
-        return false;
-    case SYM_LOCK:
-        if(record->event.pressed)
-        {
-            if(is_oneshot_layer_active() && get_oneshot_layer() == _SYM)
+            if(record->event.pressed)
             {
-                // In one-shot symbol mode: "lock" it into a normal, persistent
-                // layer so several symbols can be typed in a row. Clearing the
-                // oneshot tracking stops it from auto-reverting; _SYM is already
-                // on in layer_state (set_oneshot_layer turned it on), so it now
-                // behaves like a regular held layer.
-                reset_oneshot_layer();
-                layer_on(_SYM);
+                // tap press
+                layer_move(_SYM);
             }
             else
             {
-                // Symbol layer is already locked/normal: go back to alpha.
+                // tap release
+            }
+        }
+        else  // hold
+        {
+            // emulate a momentary layer hold key, like MO
+            if(record->event.pressed)
+            {
+                // hold press
+                layer_move(_WIN);
+            }
+            else
+            {
+                // hold release
                 layer_move(_ALPHA);
             }
         }
@@ -512,25 +496,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t* record)
     return true;
 }
 
-void post_process_record_user(uint16_t keycode, keyrecord_t* record)
-{
-    // Arm the one-shot symbol layer when SYM_WIN_LAYER is tapped.
-    //
-    // This runs *after* process_record_handler has handled the SYM key itself,
-    // so QMK's oneshot "other key" logic (which clears the 0b010 bit at the top
-    // of process_record_handler) does not consume the layer for the SYM key.
-    // We use ONESHOT_OTHER_KEY_PRESSED (0b010), the same "armed, waiting for
-    // the next key" state a real OSL key is left in after release: the next
-    // keypress uses _SYM, then the layer auto-reverts to _ALPHA.
-    //
-    // Doing it on the tap *press* (not release) is what makes the quick-tap
-    // case work, where the next key is processed before the SYM key is released.
-    if(keycode == SYM_WIN_LAYER && record->tap.count > 0 && record->event.pressed)
-    {
-        set_oneshot_layer(_SYM, ONESHOT_OTHER_KEY_PRESSED);
-    }
-}
-
 void matrix_scan_user(void)
 {
     if(is_alt_tab_active)
@@ -548,7 +513,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 	[_ALPHA] = LAYOUT_split_3x5_2(
             KC_Q,         KC_L,         KC_D,         KC_W,             KC_Z,                           KC_SCLN,        KC_F,          KC_O,          KC_U,          KC_J,
             MEH_T(KC_N),  LGUI_T(KC_R), LALT_T(KC_T), LCTL_T(KC_S),     LT(_NUM, KC_G),                 KC_Y,    RCTL_T(KC_H),  LALT_T(KC_A),  RGUI_T(KC_E),   MEH_T(KC_I),
-            KC_B,         KC_X,         KC_M,         KC_C,             KC_V,                           KC_K,           KC_P,     DOT_ARROW,       KC_COMM,        KC_MINS,
+            KC_B,         KC_X,         KC_M,         LT(_SYM, KC_C),   KC_V,                           KC_K,           LT(_SYM, KC_P), DOT_ARROW,       KC_COMM,        KC_MINS,
 
                                                       KC_BSPC,          OSM(MOD_LSFT),                  NAV_HOLD,  SYM_WIN_LAYER),
 
@@ -558,7 +523,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
             KC_AMPR, KC_ASTR, KC_LBRC, KC_LPRN, KC_LCBR,     KC_RCBR, KC_RPRN, KC_RBRC, KC_DQUO, KC_PLUS,
             KC_DLR,  KC_LT,   KC_GT,   KC_EXLM, KC_PIPE,     KC_AT,   KC_QUES, KC_EQL,  KC_QUOT, TO(_FN),
 
-                                      SYM_LOCK, KC_BSPC,        NAV_HOLD,   TO(_ACCENT)),
+                            TO(_ALPHA), KC_BSPC,        NAV_HOLD,   TO(_ACCENT)),
 
     [_NUM] = LAYOUT_split_3x5_2(
             KC_NO,   KC_NO,   KC_NO,   KC_NO,   KC_NO,      KC_PPLS,   KC_7, KC_8, KC_9, KC_NO,
